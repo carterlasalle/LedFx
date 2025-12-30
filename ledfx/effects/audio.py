@@ -922,6 +922,10 @@ class AudioReactiveEffect(Effect):
         _LOGGER.info("Deactivating AudioReactiveEffect.")
         if self.audio:
             self.audio.unsubscribe(self._audio_data_updated)
+        # Clear audio reference to prevent memory leaks
+        self.audio = None
+        # Clear any cached melbank properties
+        self.clear_melbank_freq_props()
         super().deactivate()
 
     def create_filter(self, alpha_decay, alpha_rise):

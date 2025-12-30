@@ -39,6 +39,7 @@ class Event:
     PLAYLIST_STOPPED = "playlist_stopped"
     PLAYLIST_PAUSED = "playlist_paused"
     PLAYLIST_RESUMED = "playlist_resumed"
+    MOOD_CHANGED = "mood_changed"
 
     def __init__(self, type: str):
         """
