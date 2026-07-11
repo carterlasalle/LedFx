@@ -38,6 +38,8 @@ from ledfx.events import (
 from ledfx.http_manager import HttpServer
 from ledfx.integrations import Integrations
 from ledfx.mdns_manager import ZeroConfRunner
+from ledfx.mood import MoodManager
+from ledfx.playlists import PlaylistManager
 from ledfx.presets import ledfx_presets
 from ledfx.scenes import Scenes
 from ledfx.tools.ts_generator import generate_typescript_types
@@ -423,6 +425,10 @@ class LedFxCore:
             parse_gradient,
         )
 
+        # Initialize playlist and mood managers
+        self.playlists = PlaylistManager(self)
+        self.mood = MoodManager(self)
+
         # TODO: Deferr
         self.devices.create_from_config(self.config["devices"])
         await self.devices.async_initialize_devices()
@@ -511,6 +517,11 @@ class LedFxCore:
         print("Stopping LedFx.")
         try:
             _LOGGER.info(self.EXIT_CODES.get(exit_code, "Unknown exit code."))
+
+            # Cleanup mood manager
+            if hasattr(self, "mood") and self.mood:
+                self.mood.cleanup()
+
             # Fire a shutdown event
             self.events.fire_event(LedFxShutdownEvent())
             _LOGGER.info("Stopping HTTP Server...")

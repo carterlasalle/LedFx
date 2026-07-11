@@ -41,13 +41,17 @@ class DummyEffect:
         return self.pixels
 
     def activate(self):
-        pass
+        self._active = True
+        self.is_active = True
 
     def _deactivate(self):
         self.deactivate()
 
     def deactivate(self):
-        pass
+        # Clear pixel array to free memory
+        self.pixels = None
+        self._active = False
+        self.is_active = False
 
 
 def mix_colors(color_1: tuple, color_2: tuple, ratio: float) -> tuple:
@@ -365,6 +369,8 @@ class Effect(BaseRegistry):
         """Detaches an output channel from the effect"""
         self.pixels = None
         self._active = False
+        # Clear references to prevent memory leaks
+        self._virtual = None
         _LOGGER.info(f"Effect {self.NAME} deactivated.")
 
     @classmethod

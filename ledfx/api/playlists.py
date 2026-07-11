@@ -17,7 +17,8 @@ class PlaylistsEndpoint(RestEndpoint):
     ENDPOINT_PATH = "/api/playlists"
 
     async def _ensure_manager(self):
-        if not hasattr(self._ledfx, "playlists"):
+        # PlaylistManager is now initialized in core.py, but keep this for backwards compatibility
+        if not hasattr(self._ledfx, "playlists") or self._ledfx.playlists is None:
             self._ledfx.playlists = PlaylistManager(self._ledfx)
 
     async def get(self) -> web.Response:

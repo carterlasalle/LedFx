@@ -1,3 +1,4 @@
+import gc
 import itertools
 import logging
 import sys
@@ -553,15 +554,61 @@ class Virtual:
             self.clear_handle.cancel()
             self.clear_handle = None
 
+    # Counter for tracking effect changes for periodic GC
+    _effect_change_counter = 0
+    _gc_interval = 10  # Run GC every N effect changes
+
     def clear_transition_effect(self):
         if self._transition_effect is not None:
-            self._transition_effect._deactivate()
+            try:
+                self._transition_effect._deactivate()
+            except Exception as e:
+                _LOGGER.warning(f"Error deactivating transition effect: {e}")
+            # Remove effect from registry to free memory
+            self._destroy_effect(self._transition_effect)
         self._transition_effect = None
+        self._trigger_gc_if_needed()
 
     def clear_active_effect(self):
         if self._active_effect is not None:
-            self._active_effect._deactivate()
+            try:
+                self._active_effect._deactivate()
+            except Exception as e:
+                _LOGGER.warning(f"Error deactivating active effect: {e}")
+            # Remove effect from registry to free memory
+            self._destroy_effect(self._active_effect)
         self._active_effect = None
+        self._trigger_gc_if_needed()
+
+    def _destroy_effect(self, effect):
+        """Remove an effect from the effects registry to free memory."""
+        if effect is None:
+            return
+        # DummyEffects don't have _id and aren't in the registry
+        effect_id = getattr(effect, "_id", None)
+        if effect_id is not None:
+            try:
+                self._ledfx.effects.destroy(effect_id)
+            except (AttributeError, KeyError):
+                # Effect may not be in registry or already removed
+                pass
+
+    def _trigger_gc_if_needed(self):
+        """Trigger garbage collection periodically to prevent memory buildup."""
+        Virtual._effect_change_counter += 1
+        if Virtual._effect_change_counter >= Virtual._gc_interval:
+            Virtual._effect_change_counter = 0
+            # Schedule GC on the event loop to avoid blocking
+            try:
+                self._ledfx.loop.call_soon_threadsafe(self._run_gc)
+            except Exception:
+                # If event loop is not available, run directly
+                self._run_gc()
+
+    @staticmethod
+    def _run_gc():
+        """Run garbage collection to free unreferenced objects."""
+        gc.collect(generation=0)  # Fast collection of young objects
 
     def clear_frame(self):
         """
